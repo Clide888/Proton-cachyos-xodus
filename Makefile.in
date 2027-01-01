@@ -2058,7 +2058,7 @@ $(error No pinned Xodus Rust toolchain checksum for HOST_ARCH=$(HOST_ARCH); conf
 endif
 XODUS_RUST_TARBALL := rust-$(XODUS_RUST_VERSION)-$(HOST_ARCH)-unknown-linux-gnu.tar.xz
 XODUS_RUST_ARCHIVE := $(OBJ)/xodus-toolchain/$(XODUS_RUST_TARBALL)
-XODUS_RUST_DIR := $(OBJ)/xodus-toolchain/$(XODUS_RUST_VERSION)-$(HOST_ARCH)-unknown-linux-gnu
+XODUS_RUST_DIR := $(OBJ)/xodus-toolchain/rust-$(XODUS_RUST_VERSION)-$(HOST_ARCH)-unknown-linux-gnu
 XODUS_RUST_BIN := $(XODUS_RUST_DIR)/install/bin
 
 $(XODUS_RUST_ARCHIVE):

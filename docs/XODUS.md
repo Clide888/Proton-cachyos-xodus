@@ -153,11 +153,11 @@ When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
   ```
 
 * **`cd: .../xodus-toolchain/<ver>: No such file or directory` at the
-  `.installed` step**: the Rust tarball extraction did not leave the expected
-  directory in place. The build now extracts into a staging directory,
-  locates `install.sh` dynamically, and verifies it before installing; pull
-  the latest branch, remove any partial `xodus-toolchain/<ver>` directory,
-  and retry (the downloaded tarball is reused, not re-fetched).
+  `.installed` step**: `XODUS_RUST_DIR` was missing the `rust-` prefix of the
+  tarball's top-level directory (`rust-<ver>-<arch>-unknown-linux-gnu`), so
+  the `cd` always failed. Fixed in `Makefile.in`; the build also extracts
+  into a staging directory and verifies `install.sh` before installing.
+  Pull the latest branch and retry (the downloaded tarball is reused).
 
 ## License
 
