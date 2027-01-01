@@ -264,9 +264,11 @@ function parse_args() {
     fi
 
     # Looks like an argument does it have a --foo=bar value?
-    if [[ ${arg%=*} != "$arg" ]]; then
+    # Split at the first '=' so values may contain '=' themselves
+    # (e.g. --docker-opts=--network=host).
+    if [[ ${arg%%=*} != "$arg" ]]; then
       val="${arg#*=}"
-      arg="${arg%=*}"
+      arg="${arg%%=*}"
       val_passed=1
     else
       # Otherwise for args that want a value, assume "--arg val" form
@@ -388,7 +390,7 @@ usage() {
   "$1" "    --without-steamrt-depends Disable the inclusion of additonal dependencies for SteamRT4,"
   "$1" "                              useful for debugging and native builds without the Steam Runtime"
   "$1" ""
-  "$1" "    --without-xodus Disable building the internal Xodus service (requires Rust >= 1.98 and protoc)."
+  "$1" "    --without-xodus Disable building the internal Xodus service (uses a pinned Rust 1.98 toolchain fetched by the build; see docs/XODUS.md)."
   "$1" ""
   "$1" "  Steam Runtime"
   "$1" "    Proton builds that are to be installed & run under the steam client must be built with"
