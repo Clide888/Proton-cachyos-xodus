@@ -28,6 +28,7 @@ RUN apt-get update && apt-get install -y \
   libopenblas-dev:i386 \
   python3-mako \
   python3-pefile \
+  protobuf-compiler \
   libcapstone-dev \
   libcapstone-dev:i386 \
   libutfcpp-dev \

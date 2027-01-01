@@ -1,0 +1,86 @@
+# Xodus Integration
+
+This fork combines [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos)
+with [Xodus](https://github.com/xodus-gaming/xodus) (vendored in `xodus/` as a
+git subtree, with full upstream history). The `xodus-service` component is built
+alongside Proton and shipped inside the Proton distribution, so no separate Xodus
+installation is needed.
+
+Xodus is **off by default**. It is switched on at runtime with an environment
+variable.
+
+## Enabling Xodus at runtime
+
+Set `PROTON_ENABLE_XODUS=1` in a game's Steam Launch Options:
+
+```
+PROTON_ENABLE_XODUS=1 %command%
+```
+
+Equivalently, add `"PROTON_ENABLE_XODUS": "1"` to `user_settings.py` to enable it
+for every game, or use `STEAM_COMPAT_CONFIG=xodus` / the `xodus` compat config
+string. Any non-`0` value enables it; `0` disables it.
+
+When enabled, the `proton` launcher:
+
+1. Locates the bundled `xodus-service` in `files/bin/` (or `files/bin-arm64/`),
+   unless `PROTON_XODUS_SERVICE` points to another executable.
+2. Ensures `XDG_RUNTIME_DIR` is set and writable; if the host does not provide
+   one, `$STEAM_COMPAT_DATA_PATH/xodus-runtime/` is used.
+3. Removes a stale `$XDG_RUNTIME_DIR/xodus.sock`, or reuses an existing live
+   Xodus service if one is already listening.
+4. Starts `xodus-service` with the same environment as Wine and exports
+   `XODUS_SOCKET`, `XODUS_LOG`, `XDG_RUNTIME_DIR` and `PROTON_XODUS=1` to the
+   Wine process.
+5. Prefers Wine's built-in `xgameruntime.dll` (`WINEDLLOVERRIDES=xgameruntime=b`)
+   when the Wine build provides it.
+6. Sends `SIGINT` to the service after the game exits so it shuts down cleanly
+   and unlinks its socket.
+
+The service is only started for the `run`, `waitforexitandrun` and `runinprefix`
+verbs; `getcompatpath`, `getnativepath`, `destroyprefix`, etc. do not launch it.
+
+### Additional runtime variables
+
+| Variable | Description |
+| :------- | :---------- |
+| `PROTON_ENABLE_XODUS` | `1` (or any non-`0` value) enables the internal Xodus service. Compat config string: `xodus`. |
+| `PROTON_XODUS_LOG` | Value for `XODUS_LOG` (tracing filter, e.g. `debug`, `info`, `warn`). Defaults to `info` when `PROTON_LOG` is set, otherwise `warn`. |
+| `PROTON_XODUS_SERVICE` | Override the path to `xodus-service`. |
+| `XODUS_SOCKET` | Set by Proton to `$XDG_RUNTIME_DIR/xodus.sock` for Wine / `xgameruntime.dll`. |
+
+The bundled `xodus-service` is compiled with the `xodus/key-chain-file` feature,
+so credentials are stored in `$HOME/.xodus-keyring.ron` instead of requiring a
+D-Bus Secret Service keyring inside the Steam Runtime.
+
+Running Xbox PC titles additionally requires a Wine build containing
+`xgameruntime.dll` (see [xodus-gaming/wine](https://github.com/xodus-gaming/wine)
+and [docs/xodus/architecture.md](../xodus/docs/xodus/architecture.md)).
+
+## Building
+
+Nothing is pre-compiled in this repository; follow [BUILDING.md](BUILDING.md)
+to build Proton yourself. Building the internal Xodus service requires:
+
+* **Rust >= 1.98.0** (edition 2024). The default Proton SDK image ships an
+  older Rust; build/point `docker/Makefile` at a newer toolchain
+  (`RUST_VERSION`, `RUST_SHA256_x86_64`, `RUST_SHA256_aarch64`) or provide a
+  `--proton-sdk-image` containing Rust >= 1.98.
+* **`protoc`** (`protobuf-compiler`), now installed by
+  `docker/proton.Dockerfile.in` and used by `prost-build` in `xodus/build.rs`.
+
+To build without the Xodus service (for example, on the stock Proton SDK):
+
+```bash
+../configure.sh --without-xodus
+make
+```
+
+When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
+`files/bin-arm64/`) and copies the Xodus GPL-3.0 license to `LICENSE.XODUS`.
+
+## License
+
+Xodus is licensed under GPL-3.0 (`xodus/LICENSE`, shipped as `LICENSE.XODUS`).
+The rest of the Proton distribution retains its existing licenses; see
+`dist.LICENSE`.

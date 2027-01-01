@@ -52,4 +52,9 @@ user_settings = {
 
     #Disable futex-based in-process synchronization primitives
 #    "PROTON_NO_FSYNC": "1",
+
+    #Enable the bundled Xodus service for Xbox PC games (XDG_RUNTIME_DIR/xodus.sock)
+#    "PROTON_ENABLE_XODUS": "1",
+    #Xodus service log filter (defaults to info with PROTON_LOG, otherwise warn)
+#    "PROTON_XODUS_LOG": "info",
 }

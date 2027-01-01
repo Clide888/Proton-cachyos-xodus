@@ -28,6 +28,9 @@ PROTONSDK_VERSION = $(STEAMRT_VERSION)-0-dev
 BASE_IMAGE := $(STEAMRT_URLBASE)/steamrt/steamrt4/sdk$(STEAMRT_INFIX):4.0.20260119.200228
 
 MINGW_VERSION = f6c68800f1
+# The internal xodus-service crate requires Rust >= 1.98.0 (edition 2024).
+# Override RUST_VERSION and the matching RUST_SHA256_* values on the make
+# command line when building with Xodus enabled, or configure with --without-xodus.
 RUST_VERSION = 1.68.0
 NINJA_VERSION = 1.13.1
 LLVM_VERSION = 22.1.8

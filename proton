@@ -11,6 +11,8 @@ import shutil
 import errno
 import platform
 import resource
+import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -2047,6 +2049,7 @@ class Session:
         self.check_environment("PROTON_DLSS_INDICATOR", "dlsshud")
         self.check_environment("PROTON_NATIVE_AGS", "nativeags")
         self.check_environment("PROTON_NATIVE_STEAM", "nativesteam")
+        self.check_environment("PROTON_ENABLE_XODUS", "xodus")
 
         if "mediaconv" in self.compat_config:
             self.env["PROTON_VIDEO_CONVERT"] = "1"
@@ -2520,6 +2523,83 @@ class Session:
 
             self.env["FEX_APP_CONFIG_LOCATION"] = os.path.join(g_proton.dist_dir, "share/fex-emu/")
 
+    def setup_xodus(self):
+        """Configure the bundled Xodus service when PROTON_ENABLE_XODUS is set.
+
+        Starts xodus-service (unless one is already listening on the socket) and
+        returns its Popen handle so it can be stopped when the game exits.
+        """
+        self.check_environment("PROTON_ENABLE_XODUS", "xodus")
+        if "xodus" not in self.compat_config:
+            return None
+
+        service = self.env.get("PROTON_XODUS_SERVICE") or (g_proton.bin_dir + "xodus-service")
+        if not file_exists(service, follow_symlinks=True):
+            log("Xodus enabled, but xodus-service was not found at " + service)
+            return None
+
+        runtime_dir = self.env.get("XDG_RUNTIME_DIR", "")
+        if not runtime_dir or not os.path.isdir(runtime_dir):
+            runtime_dir = g_compatdata.path("xodus-runtime/")
+            makedirs(runtime_dir)
+        self.env["XDG_RUNTIME_DIR"] = runtime_dir
+        socket_path = os.path.join(runtime_dir, "xodus.sock")
+        self.env["XODUS_SOCKET"] = socket_path
+        self.env["PROTON_XODUS"] = "1"
+
+        if "XODUS_LOG" not in self.env:
+            log_level = "info" if "PROTON_LOG" in self.env and nonzero(self.env["PROTON_LOG"]) else "warn"
+            self.env["XODUS_LOG"] = self.env.get("PROTON_XODUS_LOG", log_level)
+
+        # Use Wine's built-in xgameruntime.dll if the Wine build ships it.
+        xgr_paths = [g_proton.lib_dir + "wine/x86_64-windows/xgameruntime.dll",
+                     g_proton.lib_dir + "wine/aarch64-windows/xgameruntime.dll"]
+        if any(file_exists(p, follow_symlinks=True) for p in xgr_paths):
+            append_to_env_str(self.env, "WINEDLLOVERRIDES", "xgameruntime=b", ";")
+
+        # xodus-service binds $XDG_RUNTIME_DIR/xodus.sock and does not unlink an
+        # existing socket on startup. Reuse a live service, remove a stale one.
+        probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        probe.settimeout(0.2)
+        try:
+            probe.connect(socket_path)
+            log("Using existing Xodus service at " + socket_path)
+            return None
+        except OSError:
+            try:
+                os.unlink(socket_path)
+            except OSError:
+                pass
+        finally:
+            probe.close()
+
+        try:
+            proc = subprocess.Popen([service], env=dict(self.env),
+                                    stdin=subprocess.DEVNULL,
+                                    stderr=self.log_file, stdout=self.log_file)
+        except OSError as e:
+            log("Failed to start Xodus service: " + str(e))
+            return None
+
+        log("Started Xodus service (pid %d, socket %s)" % (proc.pid, socket_path))
+        return proc
+
+    @staticmethod
+    def stop_xodus_service(proc):
+        if proc is None or proc.poll() is not None:
+            return
+        # xodus-service catches SIGINT (ctrl_c) and removes its socket cleanly.
+        proc.send_signal(signal.SIGINT)
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
     def run_proc(self, args, local_env=None):
         if local_env is None:
             local_env = self.env
@@ -2628,31 +2708,37 @@ if __name__ == "__main__":
 
     #determine mode
     rc = 0
-    if sys.argv[1] == "run":
-        #start target app
-        setup_game_dir_drive()
-        setup_steam_dir_drive()
-        rc = g_session.run()
-    elif sys.argv[1] == "waitforexitandrun":
-        #wait for wineserver to shut down
-        g_session.run_proc([g_proton.wineserver_bin, "-w"])
-        #then run
-        rc = g_session.run()
-    elif sys.argv[1] == "runinprefix":
-        rc = g_session.run_proc([g_proton.wine_bin] + sys.argv[2:])
-    elif sys.argv[1] == "destroyprefix":
-        g_compatdata.remove_tracked_files()
-    elif sys.argv[1] == "getcompatpath":
-        #linux -> windows path
-        path = subprocess.check_output([g_proton.wine_bin, "winepath", "-w", sys.argv[2]], env=g_session.env, stderr=g_session.log_file)
-        sys.stdout.buffer.write(path)
-    elif sys.argv[1] == "getnativepath":
-        #windows -> linux path
-        path = subprocess.check_output([g_proton.wine_bin, "winepath", sys.argv[2]], env=g_session.env, stderr=g_session.log_file)
-        sys.stdout.buffer.write(path)
-    else:
-        log("Need a verb.")
-        sys.exit(1)
+    xodus_proc = None
+    try:
+        if sys.argv[1] in ("run", "waitforexitandrun", "runinprefix"):
+            xodus_proc = g_session.setup_xodus()
+        if sys.argv[1] == "run":
+            #start target app
+            setup_game_dir_drive()
+            setup_steam_dir_drive()
+            rc = g_session.run()
+        elif sys.argv[1] == "waitforexitandrun":
+            #wait for wineserver to shut down
+            g_session.run_proc([g_proton.wineserver_bin, "-w"])
+            #then run
+            rc = g_session.run()
+        elif sys.argv[1] == "runinprefix":
+            rc = g_session.run_proc([g_proton.wine_bin] + sys.argv[2:])
+        elif sys.argv[1] == "destroyprefix":
+            g_compatdata.remove_tracked_files()
+        elif sys.argv[1] == "getcompatpath":
+            #linux -> windows path
+            path = subprocess.check_output([g_proton.wine_bin, "winepath", "-w", sys.argv[2]], env=g_session.env, stderr=g_session.log_file)
+            sys.stdout.buffer.write(path)
+        elif sys.argv[1] == "getnativepath":
+            #windows -> linux path
+            path = subprocess.check_output([g_proton.wine_bin, "winepath", sys.argv[2]], env=g_session.env, stderr=g_session.log_file)
+            sys.stdout.buffer.write(path)
+        else:
+            log("Need a verb.")
+            sys.exit(1)
+    finally:
+        g_session.stop_xodus_service(xodus_proc)
 
     sys.exit(rc)
 

@@ -208,6 +208,9 @@ function configure() {
     if [[ -n "$arg_without_steamrt_depends" ]]; then
       echo "WITHOUT_STEAMRT_DEPENDS := 1"
     fi
+    if [[ -n "$arg_without_xodus" ]]; then
+      echo "WITHOUT_XODUS := 1"
+    fi
 
     echo "HOST_CFLAGS := ${CFLAGS:--O2 -march=nocona -mtune=core-avx2}"
     echo "HOST_RUSTFLAGS := ${RUSTFLAGS:--Copt-level=3 -Ctarget-cpu=nocona}"
@@ -239,6 +242,7 @@ arg_without_zluda_libs=""
 arg_without_extras=""
 arg_without_vklayers=""
 arg_without_steamrt_depends=""
+arg_without_xodus=""
 arg_help=""
 invalid_args=""
 function parse_args() {
@@ -308,6 +312,8 @@ function parse_args() {
       val_used=1
     elif [[ $arg = --without-steamrt-depends ]]; then
       arg_without_steamrt_depends="1"
+    elif [[ $arg = --without-xodus ]]; then
+      arg_without_xodus="1"
     elif [[ $arg = --proton-sdk-image ]]; then
       val_used=1
       arg_protonsdk_image="$val"
@@ -381,6 +387,8 @@ usage() {
   "$1" ""
   "$1" "    --without-steamrt-depends Disable the inclusion of additonal dependencies for SteamRT4,"
   "$1" "                              useful for debugging and native builds without the Steam Runtime"
+  "$1" ""
+  "$1" "    --without-xodus Disable building the internal Xodus service (requires Rust >= 1.98 and protoc)."
   "$1" ""
   "$1" "  Steam Runtime"
   "$1" "    Proton builds that are to be installed & run under the steam client must be built with"

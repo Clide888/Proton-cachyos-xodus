@@ -289,6 +289,21 @@ ln -s ../build/current-dev/compile_commands/wine-x86_64/compile_commands.json .
 ```
 
 
+Xodus Integration
+-----------------
+
+This fork vendors [Xodus](https://github.com/xodus-gaming/xodus) under `xodus/`
+and builds its `xodus-service` into the Proton distribution (`files/bin/xodus-service`
+or `files/bin-arm64/xodus-service`). Xodus is disabled by default and is enabled
+per launch with `PROTON_ENABLE_XODUS=1` (or `STEAM_COMPAT_CONFIG=xodus`).
+
+When enabled, Proton launches the bundled `xodus-service` before starting Wine,
+configures `$XDG_RUNTIME_DIR/xodus.sock`, and stops the service when the game
+exits. Running Xbox PC games also requires a Wine build that provides
+`xgameruntime.dll` (such as the Xodus Wine fork). See [docs/XODUS.md](docs/XODUS.md)
+for build requirements, all supported variables, and troubleshooting.
+
+
 Runtime Config Options
 ----------------------
 
@@ -347,5 +362,8 @@ the Wine prefix. Removing the option will revert to the previous behavior.
 | `seccomp`             | `PROTON_USE_SECCOMP`               | **Note: Obsoleted in Proton 5.13.** In older versions, enable seccomp-bpf filter to emulate native syscalls, required for some DRM protections to work. |
 | `d9vk`                | `PROTON_USE_D9VK`                  | **Note: Obsoleted in Proton 5.0.** In older versions, use Vulkan-based DXVK instead of OpenGL-based wined3d for d3d9. |
 | `noesync`             | `PROTON_NO_ESYNC`                  | **Note: Obsoleted in Proton 11.0.** In older versions, do not use eventfd-based in-process synchronization primitives. |
+| `xodus`               | `PROTON_ENABLE_XODUS`              | Enable the bundled Xodus service (`xodus-service`) and its `$XDG_RUNTIME_DIR/xodus.sock` IPC integration for Xbox PC games. |
+|                       | `PROTON_XODUS_LOG`                 | Tracing filter for `xodus-service` (`XODUS_LOG`). Defaults to `info` when `PROTON_LOG` is enabled, otherwise `warn`. |
+|                       | `PROTON_XODUS_SERVICE`             | Path to an alternative `xodus-service` executable instead of the one bundled with Proton. |
 
 <!-- Target:  GitHub Flavor Markdown.  To test locally:  pandoc -f markdown_github -t html README.md  -->

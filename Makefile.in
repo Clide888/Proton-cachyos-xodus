@@ -2041,6 +2041,46 @@ all-dist: protonfixes
 
 
 ##
+## xodus (internal Xbox PC game runtime integration)
+##
+# Xodus requires Rust >= 1.98 and protoc (protobuf-compiler) in the build
+# environment. Use --without-xodus at configure time to skip building it.
+ifneq ($(WITHOUT_XODUS),1)
+
+XODUS_CARGO_ARGS = \
+	-p xodus-service \
+	--features xodus/key-chain-file
+
+$(eval $(call rules-source,xodus,$(SRCDIR)/xodus))
+$(eval $(call rules-cargo,xodus,x86_64,unix))
+$(eval $(call rules-cargo,xodus,aarch64,unix))
+
+# Preserve the AES target features required by xodus/.cargo/config.toml; these
+# would otherwise be overridden by the generic CARGO_TARGET_*_RUSTFLAGS above.
+XODUS_x86_64_ENV += CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS="$(HOST_RUSTFLAGS) -Ctarget-feature=+aes,+ssse3"
+XODUS_aarch64_ENV += CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS="$(HOST_RUSTFLAGS) -Ctarget-feature=+aes"
+
+$(OBJ)/.xodus-x86_64-post-build: | $(DST_DIR)
+	mkdir -p $(DST_DIR)/bin
+	cp -a $(XODUS_x86_64_OBJ)/x86_64-unknown-linux-gnu/release/xodus-service $(DST_DIR)/bin/
+	touch $@
+
+$(OBJ)/.xodus-aarch64-post-build: | $(DST_DIR)
+	mkdir -p $(DST_DIR)/bin-arm64
+	cp -a $(XODUS_aarch64_OBJ)/aarch64-linux-gnu/release/xodus-service $(DST_DIR)/bin-arm64/
+	touch $@
+
+XODUS_LICENSE := $(SRCDIR)/xodus/LICENSE
+DIST_XODUS_LICENSE := $(DST_BASE)/LICENSE.XODUS
+$(DIST_XODUS_LICENSE): $(XODUS_LICENSE)
+	cp -a $< $@
+
+all-dist: $(DIST_XODUS_LICENSE)
+
+endif # WITHOUT_XODUS
+
+
+##
 ## proton(.py), filelock.py, etc.
 ##
 
