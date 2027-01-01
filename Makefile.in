@@ -2067,8 +2067,9 @@ $(XODUS_RUST_ARCHIVE):
 	echo '$(XODUS_RUST_SHA256)  $@' | sha256sum -c -
 
 $(XODUS_RUST_DIR)/.installed: $(XODUS_RUST_ARCHIVE)
-	tar xf $< -C $(dir $<)
-	cd $(XODUS_RUST_DIR) && ./install.sh --prefix=$(XODUS_RUST_DIR)/install --without=rust-docs
+	rm -rf $(XODUS_RUST_DIR)
+	tar --no-same-owner -xf $< -C $(dir $<)
+	cd $(XODUS_RUST_DIR) && ./install.sh --prefix=$(XODUS_RUST_DIR)/install --without=rust-docs --disable-ldconfig
 	touch $@
 
 $(OBJ)/.xodus-rust-toolchain: $(XODUS_RUST_DIR)/.installed
