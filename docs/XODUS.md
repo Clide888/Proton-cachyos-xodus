@@ -60,16 +60,17 @@ and [docs/xodus/architecture.md](../xodus/docs/xodus/architecture.md)).
 ## Building
 
 Nothing is pre-compiled in this repository; follow [BUILDING.md](BUILDING.md)
-to build Proton yourself. Building the internal Xodus service requires:
+to build Proton yourself. No rebuild of the Proton SDK image is required:
 
-* **Rust >= 1.98.0** (edition 2024). The default Proton SDK image ships an
-  older Rust; build/point `docker/Makefile` at a newer toolchain
-  (`RUST_VERSION`, `RUST_SHA256_x86_64`, `RUST_SHA256_aarch64`) or provide a
-  `--proton-sdk-image` containing Rust >= 1.98.
-* **`protoc`** (`protobuf-compiler`), now installed by
-  `docker/proton.Dockerfile.in` and used by `prost-build` in `xodus/build.rs`.
+* `Makefile.in` automatically downloads and verifies the official **Rust 1.98.0**
+  toolchain into `build/.../xodus-toolchain/` (pinned SHA256 for x86_64 and
+  aarch64) and uses it only for the `xodus-service` crate; the SDK's older Rust
+  is still used for the rest of Proton.
+* `xodus/crates/xodus/build.rs` emits the Rust code for the single
+  `XodusMessageType` protobuf enum directly, so **`protoc` is not needed** by
+  default (set `PROTOC` to compile the `.proto` file with `prost-build` instead).
 
-To build without the Xodus service (for example, on the stock Proton SDK):
+To build without the Xodus service:
 
 ```bash
 ../configure.sh --without-xodus

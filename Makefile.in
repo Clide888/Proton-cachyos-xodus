@@ -2043,9 +2043,35 @@ all-dist: protonfixes
 ##
 ## xodus (internal Xbox PC game runtime integration)
 ##
-# Xodus requires Rust >= 1.98 and protoc (protobuf-compiler) in the build
-# environment. Use --without-xodus at configure time to skip building it.
+# Xodus requires Rust >= 1.98. The SteamRT SDK ships Rust 1.68, so fetch a
+# pinned modern toolchain into the build directory for this component only.
+# Use --without-xodus at configure time to skip building Xodus entirely.
 ifneq ($(WITHOUT_XODUS),1)
+
+XODUS_RUST_VERSION := 1.98.0
+XODUS_RUST_SHA256_x86_64 := ed8ee2df70909c88cbaf87a6cfa3920dac00b537de12a6abe6906641e0f5952f
+XODUS_RUST_SHA256_aarch64 := ac9283184301aeed06ecc9f5aa4c1be7041e18a1b197b6cb6c5d162d98f566da
+XODUS_RUST_SHA256 := $(XODUS_RUST_SHA256_$(HOST_ARCH))
+ifeq ($(XODUS_RUST_SHA256),)
+$(error No pinned Xodus Rust toolchain checksum for HOST_ARCH=$(HOST_ARCH); configure with --without-xodus)
+endif
+XODUS_RUST_TARBALL := rust-$(XODUS_RUST_VERSION)-$(HOST_ARCH)-unknown-linux-gnu.tar.xz
+XODUS_RUST_ARCHIVE := $(OBJ)/xodus-toolchain/$(XODUS_RUST_TARBALL)
+XODUS_RUST_DIR := $(OBJ)/xodus-toolchain/$(XODUS_RUST_VERSION)-$(HOST_ARCH)-unknown-linux-gnu
+XODUS_RUST_BIN := $(XODUS_RUST_DIR)/install/bin
+
+$(XODUS_RUST_ARCHIVE):
+	mkdir -p $(dir $@)
+	wget -q https://static.rust-lang.org/dist/$(XODUS_RUST_TARBALL) -O $@ || (rm -f $@; false)
+	echo '$(XODUS_RUST_SHA256)  $@' | sha256sum -c -
+
+$(XODUS_RUST_DIR)/.installed: $(XODUS_RUST_ARCHIVE)
+	tar xf $< -C $(dir $<)
+	cd $(XODUS_RUST_DIR) && ./install.sh --prefix=$(XODUS_RUST_DIR)/install --without=rust-docs
+	touch $@
+
+$(OBJ)/.xodus-rust-toolchain: $(XODUS_RUST_DIR)/.installed
+	touch $@
 
 XODUS_CARGO_ARGS = \
 	-p xodus-service \
@@ -2054,6 +2080,14 @@ XODUS_CARGO_ARGS = \
 $(eval $(call rules-source,xodus,$(SRCDIR)/xodus))
 $(eval $(call rules-cargo,xodus,x86_64,unix))
 $(eval $(call rules-cargo,xodus,aarch64,unix))
+
+$(OBJ)/.xodus-x86_64-build: $(OBJ)/.xodus-rust-toolchain
+$(OBJ)/.xodus-aarch64-build: $(OBJ)/.xodus-rust-toolchain
+
+# Use the pinned modern toolchain; rules-common's generic CARGO_TARGET_*
+# RUSTFLAGS would otherwise pick up the SDK's older rustc/cargo.
+XODUS_x86_64_ENV += PATH="$(XODUS_RUST_BIN):$$$$PATH" RUSTC="$(XODUS_RUST_BIN)/rustc" CARGO="$(XODUS_RUST_BIN)/cargo"
+XODUS_aarch64_ENV += PATH="$(XODUS_RUST_BIN):$$$$PATH" RUSTC="$(XODUS_RUST_BIN)/rustc" CARGO="$(XODUS_RUST_BIN)/cargo"
 
 # Preserve the AES target features required by xodus/.cargo/config.toml; these
 # would otherwise be overridden by the generic CARGO_TARGET_*_RUSTFLAGS above.
