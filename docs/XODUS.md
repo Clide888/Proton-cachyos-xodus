@@ -140,6 +140,18 @@ When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
   is not using the pinned Rust 1.98 toolchain from `Makefile.in`. Remove
   `build/.../.xodus-x86_64-build` and `build/.../xodus-toolchain/`, then retry.
 
+* **`make: *** [../../Makefile.in:<line>: redist] Error 2` with only
+  `WARNING:` lines in the tail** (ffmpeg configure notices, afdko/fontforge
+  font warnings such as `subr stack depth exceeded` or `Dropping glyph
+  names`): those warnings are non-fatal upstream noise. `redist` Error 2
+  just aggregates an earlier failed parallel job. Re-run capturing the full
+  log and extract the real failure:
+
+  ```bash
+  make redist 2>&1 | tee /tmp/build.log
+  grep -nE '\*\*\* .*Error|error:' /tmp/build.log | tail -20
+  ```
+
 ## License
 
 Xodus is licensed under GPL-3.0 (`xodus/LICENSE`, shipped as `LICENSE.XODUS`).
