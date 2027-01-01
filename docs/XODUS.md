@@ -99,12 +99,20 @@ When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
   The long list of `test cases/...` lines from the `meson` submodule is just
   `rsync --dry-run` output while syncing sources, not an error.
 
-  With rootless Podman this is usually the `systemd-resolved` stub listener:
-  Podman's `resolv.conf` points at `127.0.0.53`, which is the host's resolver
-  but resolves to the container itself once inside the netns. Use host
-  networking for the build container (`--docker-opts` is a legacy name; the
-  options are passed to `$(CONTAINER_ENGINE) run`, so they work with Podman
-  too), or pin a public resolver:
+  With rootless Podman the host's `/etc/resolv.conf` is copied into the
+  container, but the nameserver in it is often unreachable from inside the
+  container's network namespace (its NAT, `slirp4netns`/`pasta`, cannot forward
+  DNS to it): on `systemd-resolved` hosts that is the `127.0.0.53` stub
+  (inside the container it points at the container itself), and on OpenRC
+  hosts using `openresolv`/`dhcpcd` it is typically a LAN/router nameserver
+  that the rootless netns cannot query. Confirm by comparing
+  `cat /etc/resolv.conf` on the host with
+  `podman run --rm <STEAMRT_IMAGE> cat /etc/resolv.conf` and
+  `podman run --rm <STEAMRT_IMAGE> getent hosts github.com` in the container.
+  Use host networking for the build container (`--docker-opts` is a legacy
+  name; the options are passed to `$(CONTAINER_ENGINE) run`, so they work with
+  Podman too), which bypasses container DNS entirely and uses the host's
+  resolver directly, or pin a public resolver:
 
   ```bash
   # in your build directory, once:
