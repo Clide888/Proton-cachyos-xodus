@@ -152,6 +152,13 @@ When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
   grep -nE '\*\*\* .*Error|error:' /tmp/build.log | tail -20
   ```
 
+* **`cd: .../xodus-toolchain/<ver>: No such file or directory` at the
+  `.installed` step**: the Rust tarball extraction did not leave the expected
+  directory in place. The build now extracts into a staging directory,
+  locates `install.sh` dynamically, and verifies it before installing; pull
+  the latest branch, remove any partial `xodus-toolchain/<ver>` directory,
+  and retry (the downloaded tarball is reused, not re-fetched).
+
 ## License
 
 Xodus is licensed under GPL-3.0 (`xodus/LICENSE`, shipped as `LICENSE.XODUS`).
