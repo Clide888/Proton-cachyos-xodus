@@ -80,6 +80,29 @@ make
 When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
 `files/bin-arm64/`) and copies the Xodus GPL-3.0 license to `LICENSE.XODUS`.
 
+## Troubleshooting
+
+* **`Resolving github.com ... failed: No address associated with hostname`**
+  (or any other download failure from inside the build container, e.g. for
+  `contrib/xalia-*.zip`): Docker/Podman's DNS inside the SteamRT SDK container
+  cannot resolve external hosts. Reconfigure the build with host networking or
+  an explicit DNS server, for example:
+
+  ```bash
+  ../configure.sh --docker-opts='--network=host'
+  # or: ../configure.sh --docker-opts='--dns=1.1.1.1'
+  make
+  ```
+
+  Downloads use `WGET ?= wget --tries=5 --waitretry=5 --timeout=60`, which can
+  also be overridden (e.g. `make WGET='wget --tries=10'`) for flaky connections.
+  The long list of `test cases/...` lines from the `meson` submodule is just
+  `rsync --dry-run` output while syncing sources, not an error.
+
+* **`error: failed to parse manifest at .../src-xodus/Cargo.toml`**: the build
+  is not using the pinned Rust 1.98 toolchain from `Makefile.in`. Remove
+  `build/.../.xodus-x86_64-build` and `build/.../xodus-toolchain/`, then retry.
+
 ## License
 
 Xodus is licensed under GPL-3.0 (`xodus/LICENSE`, shipped as `LICENSE.XODUS`).
