@@ -84,9 +84,9 @@ When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
 
 * **`Resolving github.com ... failed: No address associated with hostname`**
   (or any other download failure from inside the build container, e.g. for
-  `contrib/xalia-*.zip`): Docker/Podman's DNS inside the SteamRT SDK container
-  cannot resolve external hosts. Reconfigure the build with host networking or
-  an explicit DNS server, for example:
+  `contrib/xalia-*.zip`): DNS inside the SteamRT SDK container cannot resolve
+  external hosts. Reconfigure the build with host networking or an explicit
+  DNS server, for example:
 
   ```bash
   ../configure.sh --docker-opts='--network=host'
@@ -98,6 +98,27 @@ When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
   also be overridden (e.g. `make WGET='wget --tries=10'`) for flaky connections.
   The long list of `test cases/...` lines from the `meson` submodule is just
   `rsync --dry-run` output while syncing sources, not an error.
+
+  With rootless Podman this is usually the `systemd-resolved` stub listener:
+  Podman's `resolv.conf` points at `127.0.0.53`, which is the host's resolver
+  but resolves to the container itself once inside the netns. Use host
+  networking for the build container (`--docker-opts` is a legacy name; the
+  options are passed to `$(CONTAINER_ENGINE) run`, so they work with Podman
+  too), or pin a public resolver:
+
+  ```bash
+  # in your build directory, once:
+  ../configure.sh --container-engine=podman --docker-opts='--network=host'
+  # network-isolated alternative: ../configure.sh --container-engine=podman --docker-opts='--dns=1.1.1.1 --dns=8.8.8.8'
+  make redist
+  ```
+
+  No need to redo completed steps: make resumes from the failed download. If
+  you would rather not change container networking, pre-seed the downloads on
+  the host instead — the URLs are in `Makefile.in`: the `contrib/` tarballs
+  (`xalia-*-mono.zip`, `wine-gecko-*.txz`, `wine-mono-*.tar.xz`) go in
+  `<repo>/contrib/`, and the Rust toolchain goes in
+  `build/.../xodus-toolchain/` (still SHA256-verified by make).
 
 * **`error: failed to parse manifest at .../src-xodus/Cargo.toml`**: the build
   is not using the pinned Rust 1.98 toolchain from `Makefile.in`. Remove
