@@ -137,7 +137,7 @@ redist: | $(BUILD_ROOT)/$(DEPLOY_DIR)
 redist: configure
 	rm -rf $(BUILD_ROOT)/$(DEPLOY_DIR)/* && \
 	$(MAKE) $(MFLAGS) $(MAKEOVERRIDES) -C $(BUILD_DIR)/ $(UNSTRIPPED) redist && \
-	cp -Rf $(BUILD_DIR)/redist/* $(BUILD_ROOT)/$(DEPLOY_DIR) && \
+	cp -Rf $(BUILD_DIR)/$(_build_name) $(BUILD_DIR)/$(_build_name).tar.xz $(BUILD_DIR)/$(_build_name).sha512sum $(BUILD_ROOT)/$(DEPLOY_DIR)/ && \
 	echo "Proton build available at $(BUILD_ROOT)/$(DEPLOY_DIR)"
 
 deploy: | $(BUILD_ROOT)/$(DEPLOY_DIR)-deploy
