@@ -89,8 +89,12 @@ When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
   DNS server, for example:
 
   ```bash
-  ../configure.sh --docker-opts='--network=host'
-  # or: ../configure.sh --docker-opts='--dns=1.1.1.1'
+  # Run from your build directory. Adjust the ../ count (or use an absolute
+  # path) so it points at <repo>/configure.sh: nested build directories such
+  # as build/build-*/ need ../../configure.sh. A shell reporting
+  # "Unknown command: ../configure.sh" means the relative path is wrong.
+  ../../configure.sh --docker-opts='--network=host'
+  # or: ../../configure.sh --docker-opts='--dns=1.1.1.1'
   make
   ```
 
@@ -115,9 +119,9 @@ When Xodus is included, `make` installs `xodus-service` into `files/bin/` (or
   resolver directly, or pin a public resolver:
 
   ```bash
-  # in your build directory, once:
-  ../configure.sh --container-engine=podman --docker-opts='--network=host'
-  # network-isolated alternative: ../configure.sh --container-engine=podman --docker-opts='--dns=1.1.1.1 --dns=8.8.8.8'
+  # in your build directory, once (adjust ../ count for nested build dirs):
+  ../../configure.sh --container-engine=podman --docker-opts='--network=host'
+  # network-isolated alternative: ../../configure.sh --container-engine=podman --docker-opts='--dns=1.1.1.1 --dns=8.8.8.8'
   make redist
   ```
 
