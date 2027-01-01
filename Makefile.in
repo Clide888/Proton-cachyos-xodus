@@ -2091,8 +2091,8 @@ $(OBJ)/.xodus-aarch64-build: $(OBJ)/.xodus-rust-toolchain
 
 # Use the pinned modern toolchain; rules-common's generic CARGO_TARGET_*
 # RUSTFLAGS would otherwise pick up the SDK's older rustc/cargo.
-XODUS_x86_64_ENV += PATH="$(XODUS_RUST_BIN):$$$$PATH" RUSTC="$(XODUS_RUST_BIN)/rustc" CARGO="$(XODUS_RUST_BIN)/cargo"
-XODUS_aarch64_ENV += PATH="$(XODUS_RUST_BIN):$$$$PATH" RUSTC="$(XODUS_RUST_BIN)/rustc" CARGO="$(XODUS_RUST_BIN)/cargo"
+XODUS_x86_64_ENV += PATH="$(XODUS_RUST_BIN):$$PATH" RUSTC="$(XODUS_RUST_BIN)/rustc" CARGO="$(XODUS_RUST_BIN)/cargo"
+XODUS_aarch64_ENV += PATH="$(XODUS_RUST_BIN):$$PATH" RUSTC="$(XODUS_RUST_BIN)/rustc" CARGO="$(XODUS_RUST_BIN)/cargo"
 
 # Preserve the AES target features required by xodus/.cargo/config.toml; these
 # would otherwise be overridden by the generic CARGO_TARGET_*_RUSTFLAGS above.
